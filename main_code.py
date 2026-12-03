@@ -8,11 +8,18 @@
 # Remember to include docstrings and comments throughout your code.
 
 
+import os                                                                         # import os for file paths
 import numpy as np                                                                # import numpy
+import matplotlib                                                                 # import matplotlib
+matplotlib.use("Agg")                                                             # plots are only saved to files, never shown on screen
 import matplotlib.pyplot as plt                                                   # import matplotlip
 from user_csv import read_csv, write_csv                                          # import required functions
 from functions import to_numpy_2d, merge_rows, merge_2d_lists, extract_column     # import fumctions from functions.py
-import data_files                                                                 # import the csvs from data_files 
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))                             # folder this script lives in, so paths work from any working directory
+DATA_DIR = os.path.join(BASE_DIR, "data_files")                                   # folder holding the input csvs
+PLOTS_DIR = os.path.join(BASE_DIR, "final_plots")                                 # folder where graphs are saved
+OUTPUT_CSV = os.path.join(BASE_DIR, "combined_output.csv")                        # combined output csv used for hint 3
 
 
 def main_menu():
@@ -133,14 +140,16 @@ def compare_values(value_1, value_2):
     if value_1 == "None" or value_2 == "None":                                                      # check if either value is None  
         return 0.0                                                                                  # return 0.0 if they are none                             
     
-    if str(value_1).replace(".", "", 1).isdigit() and str(value_2).replace(".", "", 1).isdigit():   # Convert to float if possible
-        value_1_f = float(value_1)                                                                  # convert to float  
-        value_2_f = float(value_2)                                                                  # convert to float                                            
+    try:                                                                                            # convert to float if possible (handles negative numbers too)
+        value_1_f = float(value_1)                                                                  # convert to float
+        value_2_f = float(value_2)                                                                  # convert to float
+    except (TypeError, ValueError):                                                                 # if either value is not a number
+        return 0.0                                                                                  # treat it as not comparable
 
-    if value_1_f == value_2_f:                                                                      # check if values are exactly equal    
-            return 0.0                                                                              # return 0.0 if they are equal                                 
+    if value_1_f == value_2_f or value_1_f == 0:                                                    # check if values are equal (or would divide by zero)
+            return 0.0                                                                              # return 0.0 if they are equal
 
-    return ((value_2_f - value_1_f) / value_1_f) * 100                                              # therwise return percent difference       
+    return ((value_2_f - value_1_f) / abs(value_1_f)) * 100                                         # otherwise return percent difference (abs keeps the sign meaningful for negative values)
 
 
 def compare_str(value_1, value_2):
@@ -167,10 +176,10 @@ def print_closeness(accuracy, category):
         accuracy: True if correct, False if incorrect, or float percent difference.
         category: Description of the category being compared (str).  
         """
-    if accuracy == True:                                                                                # if accuracy is true
+    if accuracy is True:                                                                                # if accuracy is true ("is" so a 1.0% difference isn't treated as True)
         print(f"Your guessed country's {category} is correct!")                                         # print correct statement
 
-    elif accuracy == 0.0 or accuracy == False:                                                          # if accuracy is false or 0.0   
+    elif accuracy is False or accuracy == 0.0:                                                          # if accuracy is false or 0.0
         print(f"Your guessed country's {category} is incorrect.")                                       # print incorrect statement 
 
     else:                                                                                               # if accuracy is a float percent difference       
@@ -268,7 +277,7 @@ def get_user_guess(data):
         guess_upper = guess.upper().strip()                                             # ensure case and speces are not an issue 
         
         valid_guess = False                                                             # set flag to see if guess is valid
-        for name in data[1:]:                                                           # iterate through country list to check if guess is valid
+        for name in data:                                                               # iterate through country list to check if guess is valid
             name = str(name).upper().strip()                                            # ensure case and spaces are not an issue
             if name == guess_upper:                                                     # check if guess matches country name   
                 valid_guess = True                                                      # change flag to true
@@ -302,7 +311,8 @@ def display_guessing_per_round_stats(guesses):
     plt.title("Guesses per Round")                      # set title 
 
     plt.tight_layout()                                  # adjust layout
-    plt.savefig("final_plots/guess_stats.png")          # save figure
+    os.makedirs(PLOTS_DIR, exist_ok=True)               # make sure the plots folder exists
+    plt.savefig(os.path.join(PLOTS_DIR, "guess_stats.png"))  # save figure
     plt.close()                                         # close plot
 
    
@@ -342,7 +352,8 @@ def display_closeness_stats(list_1, list_2):
     plt.grid(True)                                                              # show grid   
 
     plt.tight_layout()                                                          # adjust layout    
-    plt.savefig("final_plots/pop_and_area_stats.png")                           # save figure
+    os.makedirs(PLOTS_DIR, exist_ok=True)                                       # make sure the plots folder exists
+    plt.savefig(os.path.join(PLOTS_DIR, "pop_and_area_stats.png"))              # save figure
     plt.close()                                                                 # close plot   
    
 
@@ -352,9 +363,9 @@ def display_closeness_stats(list_1, list_2):
 
 include_headers = True                                                                                                  # set include headers to true   
 
-country_data_list = read_csv("data_files/country_data.csv", include_headers)                                            # read in country data csv  
-pop_data_list = read_csv("data_files/population_data.csv",  include_headers)                                            # read in population data csv
-threatened_species_list = read_csv("data_files/threatened_species.csv", include_headers)                              # read in threatened species data csv
+country_data_list = read_csv(os.path.join(DATA_DIR, "country_data.csv"), include_headers)                              # read in country data csv
+pop_data_list = read_csv(os.path.join(DATA_DIR, "population_data.csv"), include_headers)                                # read in population data csv
+threatened_species_list = read_csv(os.path.join(DATA_DIR, "threatened_species.csv"), include_headers)                   # read in threatened species data csv
 
 np_country_data_list = to_numpy_2d(country_data_list)                                                                   # convert country data to numpy array
 np_pop_data_list = to_numpy_2d(pop_data_list)                                                                           # convert population data to numpy array
@@ -365,7 +376,7 @@ user_total_pop_guesses = []                                                     
 user_total_area_guesses = []                                                                                            # set total list for user's guess closeness including every round (will be 2d list)
 overwrite_file = True                                                                                                   # set overwrite file to true
 output_file_list = merge_2d_lists(country_data_list, pop_data_list , threatened_species_list)                           # merge all three data files for output csv - used in hint 3
-only_countries_list = extract_column(country_data_list, 0)                                                              # get list of only countries from country data file 
+only_countries_list = extract_column(country_data_list[1:], 0)                                                          # get list of only countries from country data file (skip header so "Country" can't be picked)
 
 print("Welcome to our country guessing game!")                                                                          # welcome user and give instructions
 print()
@@ -388,7 +399,7 @@ while main_choice == 1 or main_choice == 2:                                     
 
         print("Three facts about the mystery country:")                                                                 # give user facts
         if pop_change != "None":                                                                                        # check if pop change data is availible
-            print(f"The population change is {pop_change} people from 2000 to 2020")                                    # give user facts about country (call functions to calculate for country)
+            print(f"The population change is {pop_change:,.0f} people from 2000 to 2020")                                 # give user facts about country (call functions to calculate for country)
         else:                   
             print("There is no data availible for the country's change in population")                                  # print if pop change data is missing
         print(f'The most endangered species is {endangered_species}')                                                   # give user most endangered species
@@ -409,7 +420,7 @@ while main_choice == 1 or main_choice == 2:                                     
         guess_count = 0                                                                                                 # set how many guesses the user has taken this round
         round_pop_guesses = []                                                                                          # set population guess closeness list for this round
         round_area_guesses = []                                                                                         # set area guess closeness for this round
-        write_csv("combined_output.csv", empty_list, overwrite_file)
+        write_csv(OUTPUT_CSV, empty_list, overwrite_file)
 
         country_guess_unformatted = get_user_guess(only_countries_list)                                                 # get the user's guess
         country_guess = country_guess_unformatted.upper().strip()                                                       # format the user's guess to be case insensitive and strip spaces
@@ -433,7 +444,7 @@ while main_choice == 1 or main_choice == 2:                                     
                 guessed_species = get_species_most_endangered(country_guess, np_threatened_species_list)                # get guessed most endangered species
                 guessed_area = get_country_area(country_guess, np_country_data_list)                                    # get guessed country area 
 
-                change_closeness = compare_values(pop_change, guessed_change)                                           # compare guessed pop change to actual pop change
+                change_closeness = compare_values(guessed_change, pop_change)                                           # compare guessed pop change to actual pop change (same order as area)
                 species_closeness = compare_str(endangered_species, guessed_species)                                    # compare guessed most endangered species to actual most endangered species
                 area_closeness = compare_values(guessed_area, country_area)                                             # compare guessed country area to actual country area
 
@@ -476,7 +487,7 @@ while main_choice == 1 or main_choice == 2:                                     
                         print("There is now a csv called combined_output.csv with all data.")                           # inform user of combined output file
                         print("You are welcome to go through it to try and find your country. It might take a while!")  # invite user to look through csv
                         print("This list will be removed once you finish this round")                                   # inform user that file will be removed after round
-                        write_csv("combined_output.csv", output_file_list, overwrite_file)                              # write combined output file for user to look through
+                        write_csv(OUTPUT_CSV, output_file_list, overwrite_file)                            # write combined output file for user to look through
 
                     else:
                         print("Trying to get another hint? It's not gonna work.")                                       # inform user they have used all hints

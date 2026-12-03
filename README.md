@@ -1,12 +1,14 @@
 # First-year-233-project
-## Notes on File Paths
-This project originally ran in a browser-based IDE used for course submission. 
-In that environment, file paths were handled automatically.
 
-When running locally in VS Code, the program requires hardcoded absolute paths 
-to access input files. Because of this, the current version will not run 
-without adjusting the file paths to match the user's system.
+A terminal country-guessing game (ENDG 233 Portfolio Project 3).
 
-The logic and structure of the program are correct; the only limitation is 
-environment-specific file handling.
+## Running
+Requires Python 3 with `numpy` and `matplotlib`:
 
+```
+pip install numpy matplotlib
+python main_code.py
+```
+
+File paths are resolved relative to `main_code.py`, so the program can be run
+from any working directory. Stat graphs are saved to `final_plots/`.

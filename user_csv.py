@@ -9,7 +9,6 @@
 
 import numpy as np          # import numpy as np
 import csv                  # import the csv package
-import data_files           # import data files
 
 def read_csv(filename, include_headers):
     """
@@ -18,7 +17,7 @@ def read_csv(filename, include_headers):
     Paramaters:
     Takes in the file name needed to read and if the function includes headers or not
     """
-    with open(filename, "r") as file:               # open the file and read it
+    with open(filename, "r", encoding="utf-8-sig") as file:             # open the file and read it
         lines = file.readlines()                    # read the lines
 
     contents = []                                   # define an emptry list 
@@ -60,7 +59,7 @@ def write_csv(filename, data, overwrite_file):
     elif overwrite_file == False:
         overwrite = "a"
 
-    written_file = open(filename, overwrite)            # open the file to write in
+    written_file = open(filename, overwrite, encoding="utf-8")          # open the file to write in
     
     for row in data:                                    # iterate through the data
             line = ",".join(str(item) for item in row)  # turn the list into a single comma separated line
